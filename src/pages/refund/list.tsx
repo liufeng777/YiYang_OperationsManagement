@@ -17,27 +17,28 @@ import {refundApi } from '@/api'
 import type { RefundItem } from '@/api/modules/refund'
 import { downloadBlob, formatAmount, formatDateTime } from '@/utils'
 import RefundApproveModal from './components/RefundApproveModal'
+import useManualRefund from './useManualRefund'
 import { hasUserPermission, useUserStore } from '@/store'
 import './list.less'
 
 export const REFUND_STATUS_TEXT: Record<number, string> = {
   1: '待业务审批',
-  2: '审批通过',
-  3: '退款中',
-  4: '已退款',
-  5: '已拒绝',
-  6: '退款失败',
-  8: '待财务审批'
+  2: '待财务审批',
+  3: '审批通过',
+  4: '退款中',
+  5: '已退款',
+  6: '已拒绝',
+  7: '退款失败', // （可人工重试）
 }
 
 export const REFUND_STATUS_TONE: Record<number, string> = {
   1: 'warning',
-  2: 'info',
+  2: 'warning',
   3: 'info',
-  4: 'success',
-  5: 'cancel',
-  6: 'danger',
-  8: 'warning',
+  4: 'info',
+  5: 'success',
+  6: 'cancel',
+  7: 'danger',
 }
 
 /** 退款类型：1-用户申请 2-专业审核未通过 3-其他 */
@@ -83,7 +84,7 @@ export default function RefundList() {
   const canFinanceApprove = useUserStore((state) =>
     hasUserPermission(state.userInfo, 'payment:manage'),
   )
-  /** 审批弹窗：待业务审批（status=1）或待财务审批（status=8）的退款单，null 表示未打开 */
+  /** 审批弹窗：待业务审批（status=1）或待财务审批（status=2）的退款单，null 表示未打开 */
   const [approveTarget, setApproveTarget] = useState<RefundItem | null>(null)
 
   /** 组装查询参数（时间范围按申请时间 applied_at 转 UTC 秒） */
@@ -119,6 +120,12 @@ export default function RefundList() {
     },
     [buildParams],
   )
+
+  const refreshList = useCallback(
+    async () => fetchList(page, applied, pageSize),
+    [applied, fetchList, page, pageSize],
+  )
+  const handleManualRefund = useManualRefund(refreshList)
 
   // 进入页面：加载第 1 页
   useEffect(() => {
@@ -195,9 +202,9 @@ export default function RefundList() {
   const metrics = useMemo(() => {
     return [
       { key: 'all', status: null, label: '全部退款', value: stats?.total, note: '当前系统全部退款单', tone: 'primary' },
-      { key: 'pending', status: 8, label: '待财务审批', value: stats?.pending_approval, note: '等待财务审批', tone: 'warning' },
-      { key: 'refunding', status: 3, label: '退款中', value: stats?.refunding, note: '款项退回处理中', tone: 'info' },
-      { key: 'refunded', status: 4, label: '已退款', value: stats?.refunded, note: '退款已完成', tone: 'primary' },
+      { key: 'pending', status: 2, label: '待财务审批', value: stats?.pending_approval, note: '等待财务审批', tone: 'warning' },
+      { key: 'refunding', status: 4, label: '退款中', value: stats?.refunding, note: '款项退回处理中', tone: 'info' },
+      { key: 'refunded', status: 5, label: '已退款', value: stats?.refunded, note: '退款已完成', tone: 'primary' },
     ]
   }, [stats])
 
@@ -277,7 +284,7 @@ export default function RefundList() {
       {
         title: '操作',
         key: 'action',
-        width: 130,
+        width: 150,
         render: (_, record) => (
           <Space>
             <Button
@@ -288,16 +295,21 @@ export default function RefundList() {
               查看详情
             </Button>
             {((record.status === 1 && canBusinessApprove) ||
-              (record.status === 8 && canFinanceApprove)) && (
+              (record.status === 2 && canFinanceApprove)) && (
               <Button type="link" size="small" onClick={() => setApproveTarget(record)}>
                 审批
+              </Button>
+            )}
+            {record.status === 7 && canFinanceApprove && (
+              <Button type="link" size="small" onClick={() => handleManualRefund(record)}>
+                人工退款
               </Button>
             )}
           </Space>
         ),
       },
     ],
-    [canBusinessApprove, canFinanceApprove, navigate],
+    [canBusinessApprove, canFinanceApprove, handleManualRefund, navigate],
   )
 
   return (

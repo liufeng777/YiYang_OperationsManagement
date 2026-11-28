@@ -7,7 +7,8 @@
  *   退款单信息（Descriptions）+ 退款进度（Timeline：申请 → 业务审批 → 财务审批 → 渠道执行 → 到账）
  *   订单与服务信息（Descriptions：机构 / 服务项目 / 会员 / 联系人 / 金额构成 / 服务次数）
  *   履约记录（Timeline：work_orders 按次服务，含服务人员与关键时间）
- * 审批入口：status === 1 且具备 payment:edit 时可业务审批；status === 8 且具备 payment:manage 时可财务审批
+ * 审批入口：status === 1 且具备 payment:edit 时可业务审批；status === 2 且具备 payment:manage 时可财务审批
+ * 人工退款：status === 7 且具备 payment:manage 时可重新发起渠道退款
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -28,6 +29,7 @@ import type {
 import { formatAmount, formatDateTime } from '@/utils'
 import { ORDER_STATUS_TEXT, ORDER_STATUS_TONE } from '@/pages/order/constants'
 import RefundApproveModal from './components/RefundApproveModal'
+import useManualRefund from './useManualRefund'
 import { hasUserPermission, useUserStore } from '@/store'
 import { REFUND_STATUS_TEXT, REFUND_STATUS_TONE, REFUND_TYPE_TEXT } from './list'
 import './detail.less'
@@ -146,7 +148,7 @@ export default function RefundDetail() {
     hasUserPermission(state.userInfo, 'payment:manage'),
   )
   const canApprove =
-    (refund?.status === 1 && canBusinessApprove) || (refund?.status === 8 && canFinanceApprove)
+    (refund?.status === 1 && canBusinessApprove) || (refund?.status === 2 && canFinanceApprove)
   /** 审批弹窗开关：仅当前环节与当前用户审批权限匹配时可打开 */
   const [approveOpen, setApproveOpen] = useState(false)
 
@@ -162,6 +164,8 @@ export default function RefundDetail() {
       setLoading(false)
     }
   }, [refundId])
+
+  const handleManualRefund = useManualRefund(fetchRefund)
 
   /** 主动向退款渠道查询并回写结果，再刷新退款单及渠道记录。 */
   const handleQueryRefund = async () => {
@@ -450,7 +454,7 @@ export default function RefundDetail() {
     })
 
     channelLogs.forEach((log: RefundChannelLog) => {
-      const dot = log.status === 4 ? 'green' : log.status === 6 ? 'red' : 'blue'
+      const dot = log.status === 5 ? 'green' : log.status === 7 ? 'red' : 'blue'
       events.push({
         key: `channel-${log.log_id}`,
         title: '渠道退款执行',
@@ -492,7 +496,7 @@ export default function RefundDetail() {
           { label: '退款金额', value: <strong className="amount-highlight">{formatAmount(refund.amount)}</strong> },
         ],
       })
-    } else if (refund.status === 4) {
+    } else if (refund.status === 5) {
       // 已退款但未回写退款时间：仍补一个完成节点，避免时间线停在渠道执行
       events.push({
         key: 'refunded',
@@ -502,7 +506,7 @@ export default function RefundDetail() {
         tone: 'success',
         meta: [{ label: '退款金额', value: <strong className="amount-highlight">{formatAmount(refund.amount)}</strong> }],
       })
-    } else if ([1, 3, 8].includes(refund.status)) {
+    } else if ([1, 2, 4].includes(refund.status)) {
       // 流程未结束：把当前状态作为最后一个「进行中」节点
       events.push({
         key: 'current',
@@ -515,9 +519,9 @@ export default function RefundDetail() {
           {
             label: '待处理',
             value:
-              refund.status === 8
+              refund.status === 2
                 ? '等待财务审批（可点击右上角「审批」处理）'
-                : refund.status === 3
+                : refund.status === 4
                   ? '等待退款渠道返回结果'
                   : '等待业务审批',
           },
@@ -564,6 +568,11 @@ export default function RefundDetail() {
           {canApprove && (
             <Button type="primary" onClick={() => setApproveOpen(true)}>
               审批
+            </Button>
+          )}
+          {refund?.status === 7 && canFinanceApprove && (
+            <Button type="primary" danger onClick={() => handleManualRefund(refund)}>
+              人工退款
             </Button>
           )}
         </Space>

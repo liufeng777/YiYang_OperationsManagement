@@ -1,7 +1,7 @@
 /**
  * 退款审批弹窗（退款列表 / 退款详情共用）
- * 触发条件：退款单处于待业务审批（status=1）或待财务审批（status=8），且当前用户具备对应权限
- * 数据来源：refundApi.approveRefunds（POST /admin/refunds/:id/approve）
+ * 触发条件：退款单处于待业务审批（status=1）或待财务审批（status=2），且当前用户具备对应权限
+ * 数据来源：业务审批 approveRefundL1（approve-l1）；财务审批 approveRefundL2（approve-l2）
  * 金额单位：页面输入「元」，提交按后端契约换算为「分」
  */
 import { useEffect, useState } from 'react'
@@ -60,9 +60,19 @@ export default function RefundApproveModal({ refund, open, onClose, onSuccess }:
       return
     }
     if (!refund) return
+    const approveRefund =
+      refund.status === 1
+        ? refundApi.approveRefundL1
+        : refund.status === 2
+          ? refundApi.approveRefundL2
+          : null
+    if (!approveRefund) {
+      message.error('当前退款状态不可审批')
+      return
+    }
     setSubmitting(true)
     try {
-      await refundApi.approveRefunds(refund.refund_id, {
+      await approveRefund(refund.refund_id, {
         approve: values.approve,
         // 拒绝时金额 / 渠道不传（后端按拒绝处理）
         refund_amount: values.approve ? Math.round((values.refund_amount ?? 0) * 100) : 0,

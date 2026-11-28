@@ -60,7 +60,7 @@ export interface RefundChannelLog {
   refund_mode: number
   refund_no: string
   remark: string
-  /** 渠道记录状态：3-退款中 4-已退款 6-退款失败 */
+  /** 渠道记录状态：4-退款中 5-已退款 7-退款失败 */
   status: number
   transaction_id: string
   /** 触发时间（UTC 秒） */
@@ -95,7 +95,7 @@ export interface RefundItem {
   refund_no: string
   refund_type: number // 1 用户申请 2.专业审核未通过 3.其他
   refunded_at: number // 退款时间
-  status: number //  1-待审批 2-审批通过 3-退款中 4-已退款 5-已拒绝 6-退款失败 8.待财务审批
+  status: number // 1-待业务审批 2-待财务审批 3-审批通过 4-退款中 5-已退款 6-已拒绝 7-退款失败
   /** 申请退款金额（元） */
   amount: RefundAmount
   reason: string
@@ -143,7 +143,7 @@ export interface RefundItem {
 /** 退款单列表 GET /api/admin/refunds（swagger：page / page_size / status / institution_id / start_time / end_time） */
 export function getRefunds(
   params?: ApiPageParams & {
-    /** 退款状态：1-待审批 2-审批通过 3-退款中 4-已退款 5-已拒绝 6-退款失败 8-待财务审批 */
+    /** 退款状态：1-待业务审批 2-待财务审批 3-审批通过 4-退款中 5-已退款 6-已拒绝 7-退款失败 */
     status?: number
     institution_id?: number
     start_time?: number
@@ -187,22 +187,26 @@ export function exportRefunds(
   return http.get<AxiosResponse<Blob>>('/admin/refunds/export', { ...params }, { responseType: 'blob' })
 }
 
-/** 退款审批 POST /api/admin/refunds/:id/approve（swagger admin.ReqApproveRefund）
- *  approve / refund_amount 必填；refund_channel 通过退款时必填 */
-export function approveRefunds(
-  id: number,
-  data: {
-    /** true-通过 false-拒绝，必填 */
-    approve: boolean
-    /** 实际退款金额（分），必填 */
-    refund_amount: number
-    /** 审批意见，选填 */
-    opinion?: string
-    /** 原路退回渠道（通过退款时必填），选填 */
-    refund_channel?: string
-  },
-) {
-  return http.post<null>(`/admin/refunds/${id}/approve`, data)
+/** 两级退款审批共用请求体（swagger admin.ReqApproveRefund） */
+export interface RefundApproveBody {
+  /** true-通过 false-拒绝，必填 */
+  approve: boolean
+  /** 实际退款金额（分），必填 */
+  refund_amount: number
+  /** 审批意见，选填 */
+  opinion?: string
+  /** 原路退回渠道（通过退款时必填），选填 */
+  refund_channel?: string
+}
+
+/** 业务一级审批 POST /api/admin/refunds/:id/approve-l1 */
+export function approveRefundL1(id: number, data: RefundApproveBody) {
+  return http.post<null>(`/admin/refunds/${id}/approve-l1`, data)
+}
+
+/** 财务二级审批 POST /api/admin/refunds/:id/approve-l2 */
+export function approveRefundL2(id: number, data: RefundApproveBody) {
+  return http.post<null>(`/admin/refunds/${id}/approve-l2`, data)
 }
 
 /** 退款审批留痕 GET /api/admin/refunds/:id/logs（swagger：approver_type=staff/finance 选填） */

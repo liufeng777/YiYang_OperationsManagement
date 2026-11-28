@@ -5332,6 +5332,12 @@
               "summary": "退款单列表",
               "parameters": [
                   {
+                      "type": "string",
+                      "description": "关键词，模糊匹配退款单号/订单号/下单用户名/下单用户手机号，选填",
+                      "name": "keyword",
+                      "in": "query"
+                  },
+                  {
                       "type": "integer",
                       "description": "页码，默认1，选填",
                       "name": "page",
@@ -5447,7 +5453,7 @@
               }
           }
       },
-      "/api/v1/admin/refunds/{id}/approve": {
+      "/api/v1/admin/refunds/{id}/approve-l1": {
           "post": {
               "consumes": [
                   "application/json"
@@ -5458,7 +5464,53 @@
               "tags": [
                   "订单支付与对账-退款管理"
               ],
-              "summary": "退款审批",
+              "summary": "退款一级审批",
+              "parameters": [
+                  {
+                      "type": "integer",
+                      "description": "退款单ID",
+                      "name": "id",
+                      "in": "path",
+                      "required": true
+                  },
+                  {
+                      "description": "审批参数(通过/拒绝)",
+                      "name": "body",
+                      "in": "body",
+                      "required": true,
+                      "schema": {
+                          "$ref": "#/definitions/admin.ReqApproveRefund"
+                      }
+                  },
+                  {
+                      "type": "string",
+                      "description": "操作原因/备注，选填",
+                      "name": "remark",
+                      "in": "query"
+                  }
+              ],
+              "responses": {
+                  "200": {
+                      "description": "OK",
+                      "schema": {
+                          "$ref": "#/definitions/pkg.Response"
+                      }
+                  }
+              }
+          }
+      },
+      "/api/v1/admin/refunds/{id}/approve-l2": {
+          "post": {
+              "consumes": [
+                  "application/json"
+              ],
+              "produces": [
+                  "application/json"
+              ],
+              "tags": [
+                  "订单支付与对账-退款管理"
+              ],
+              "summary": "退款二级审批(财务终审)",
               "parameters": [
                   {
                       "type": "integer",
@@ -7545,7 +7597,7 @@
           ],
           "properties": {
               "approve": {
-                  "description": "true-通过 false-拒绝，必填",
+                  "description": "true-通过 false-拒绝，必填（指针以兼容 false）",
                   "type": "boolean"
               },
               "opinion": {
@@ -7553,7 +7605,7 @@
                   "type": "string"
               },
               "refund_amount": {
-                  "description": "实际退款金额，必填",
+                  "description": "实际退款金额，必填（指针以兼容 0）",
                   "type": "number"
               },
               "refund_channel": {

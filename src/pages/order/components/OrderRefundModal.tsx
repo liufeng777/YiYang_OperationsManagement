@@ -26,8 +26,8 @@ interface RefundFormValues {
   reason: string
 }
 
-/** 已占用金额的退款状态：2-审批通过 3-退款中 4-已退款（避免重复退款超额） */
-const OCCUPIED_REFUND_STATUS = [2, 3, 4]
+/** 已占用金额的退款状态：3-审批通过 4-退款中 5-已退款（避免重复退款超额） */
+const OCCUPIED_REFUND_STATUS = [3, 4, 5]
 
 export default function OrderRefundModal({
   order,
