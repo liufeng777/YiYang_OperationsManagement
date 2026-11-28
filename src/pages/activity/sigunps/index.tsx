@@ -56,7 +56,7 @@ const PAGE_SIZE = 10
 
 export default function ActivitySignups() {
   const navigate = useNavigate()
-  const { message, modal } = App.useApp()
+  const { message } = App.useApp()
   const params = useParams<{ id: string }>()
   const activityId = Number(params.id)
 
@@ -237,23 +237,23 @@ export default function ActivitySignups() {
   }
 
   /** 签到：二次确认后调用接口；签到后该记录不能再取消 */
-  const handleCheckin = (record: ActivityRegistrationDTO) => {
-    modal.confirm({
-      title: '确认签到',
-      content: `确认为「${maskName(record.name)}」完成签到？签到后不能再取消报名。`,
-      okText: '确认签到',
-      cancelText: '取消',
-      onOk: async () => {
-        try {
-          await activityApi.checkinRegistration(record.id)
-          message.success(`「${maskName(record.name)}」已签到`)
-        } catch {
-          /* 错误提示由 request 拦截器统一处理 */
-        }
-        await refresh()
-      },
-    })
-  }
+  // const handleCheckin = (record: ActivityRegistrationDTO) => {
+  //   modal.confirm({
+  //     title: '确认签到',
+  //     content: `确认为「${maskName(record.name)}」完成签到？签到后不能再取消报名。`,
+  //     okText: '确认签到',
+  //     cancelText: '取消',
+  //     onOk: async () => {
+  //       try {
+  //         await activityApi.checkinRegistration(record.id)
+  //         message.success(`「${maskName(record.name)}」已签到`)
+  //       } catch {
+  //         /* 错误提示由 request 拦截器统一处理 */
+  //       }
+  //       await refresh()
+  //     },
+  //   })
+  // }
 
   const closeCancelModal = () => {
     setCancelTarget(null)
@@ -348,15 +348,15 @@ export default function ActivitySignups() {
       {
         title: '操作',
         key: 'action',
-        width: 120,
+        width: 80,
         render: (_, record) => {
           /* 已报名：可签到 / 可取消；已签到：不可再取消；已取消：无操作 */
           if (record.status !== 1) return <span>—</span>
           return (
             <Space size={4}>
-              <Button type="link" size="small" onClick={() => handleCheckin(record)}>
+              {/* <Button type="link" size="small" onClick={() => handleCheckin(record)}>
                 签到
-              </Button>
+              </Button> */}
               <Button
                 type="link"
                 size="small"
