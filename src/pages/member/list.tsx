@@ -21,12 +21,12 @@ import './list.less'
 
 const PAGE_SIZE = 10
 
-/** 注册来源选项（swagger：1-员工邀请 2-会员邀请 3-客服邀请 4-无邀请归因，下推后端 register_source） */
+/** 注册来源选项（swagger：1-员工邀请 2-会员邀请 3-客服邀请 4-自主注册，下推后端 register_source） */
 const SOURCE_OPTIONS = [
   { value: 1, label: '员工邀请' },
   { value: 2, label: '会员邀请' },
   { value: 3, label: '客服邀请' },
-  { value: 4, label: '无邀请归因' },
+  { value: 4, label: '自主注册' },
 ]
 
 /** 已应用的后端筛选快照（查询 / 重置 / 翻页时生效） */

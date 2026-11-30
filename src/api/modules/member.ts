@@ -369,7 +369,7 @@ export interface UserDTO {
   paid_amount: string
   phone: string
   referral_code: string
-  /** 注册来源文案（筛选时按 register_source 1-员工邀请 2-会员邀请 3-客服邀请 4-无邀请归因 下推） */
+  /** 注册来源文案（筛选时按 register_source 1-员工邀请 2-会员邀请 3-客服邀请 4-自主注册 下推） */
   register_source: string
   /** 1-正常 9-禁用 */
   status: number
@@ -384,7 +384,7 @@ export interface UserDTO {
 /**
  * 用户列表 GET /api/admin/users（swagger：会员管理-注册用户）
  * 参数：page / page_size / keyword（昵称或手机号模糊）/ nickname / phone / wx_openid / status
- *      / register_source（1-员工邀请 2-会员邀请 3-客服邀请 4-无邀请归因）
+ *      / register_source（1-员工邀请 2-会员邀请 3-客服邀请 4-自主注册）
  *      / has_order（0-无有效订单 1-有有效订单，传 0 需显式传 has_order=0）
  */
 export function getUsers(

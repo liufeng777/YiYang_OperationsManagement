@@ -47,12 +47,12 @@ export interface RegisteredUserRow extends UserDTO {
   operator_name?: string | null
 }
 
-/** 注册来源 → 文案（swagger 筛选字典：1-员工邀请 2-会员邀请 3-客服邀请 4-无邀请归因） */
+/** 注册来源 → 文案（swagger 筛选字典：1-员工邀请 2-会员邀请 3-客服邀请 4-自主注册） */
 export const REGISTER_SOURCE_TEXT: Record<number, string> = {
   1: '员工邀请',
   2: '会员邀请',
   3: '客服邀请',
-  4: '无邀请归因',
+  4: '自主注册',
 }
 
 /** 列表行注册来源展示：register_source 为后端文案直接展示；若为数字字符串则按字典映射 */

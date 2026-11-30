@@ -159,7 +159,7 @@ export default function ActivityCreate() {
   const totalCapacity = institutions.reduce((sum, item) => sum + (item.capacity || 0), 0)
   const feeText = feeType === 'free' ? '免费' : '付费'
   /** 仅未发布过（新建或草稿）的活动可「存为草稿」 */
-  const draftVisible = !isEdit || originStatus === STATUS_DRAFT
+  const draftVisible = !isEdit
 
   /** 封面（cover_url）：本地预览 + 后台上传，成功后保存服务器地址 */
   const handleCoverUpload = async (file: File) => {

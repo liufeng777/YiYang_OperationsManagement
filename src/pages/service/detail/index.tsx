@@ -230,7 +230,6 @@ export default function ServiceEditorPage() {
     setPackages((prev) => [
       ...prev.filter((item) => item.fixed),
       ...(detail.packages ?? [])
-        .filter((item) => item.count !== 1)
         .map((item, index) => ({ id: `pkg-${item.count}-${index}`, ...item })),
     ])
     // 服务过程：后端返回 JSON 字符串，反序列化后回填
@@ -676,7 +675,7 @@ export default function ServiceEditorPage() {
                 <div className="service-phone__body">
                   <h4>{previewName || '上门助浴服务'}</h4>
                   <div className="service-phone__price">
-                    <strong>¥{Number(previewPrice || 0).toFixed(0)}</strong>
+                    <strong>¥{Number(previewPrice || 0)}</strong>
                     <span>/ {previewUnit}</span>
                   </div>
                   <div className="service-phone__meta">
