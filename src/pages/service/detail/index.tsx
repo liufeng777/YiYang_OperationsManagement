@@ -381,9 +381,9 @@ export default function ServiceEditorPage() {
     {
       title: '操作',
       key: 'actions',
-      width: 140,
+      width: 120,
       render: (_, record) => (
-        <span>
+        <Space>
           <Button type="link" size="small" onClick={() => openPackageModal(record)}>
             编辑
           </Button>
@@ -392,7 +392,7 @@ export default function ServiceEditorPage() {
               删除
             </Button>
           )}
-        </span>
+        </Space>
       ),
     },
   ]
