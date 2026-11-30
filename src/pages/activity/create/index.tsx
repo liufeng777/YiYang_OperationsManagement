@@ -38,7 +38,7 @@ import InstitutionConfigDrawer, {
   toInstitutionRows,
   type ActivityInstitutionRow,
 } from '../components/InstitutionConfigDrawer'
-import { canEditActivity } from '../constants'
+import { canEditActivity, toActivityTimestamp } from '../constants'
 import './index.less'
 
 /** 预览状态：正常报名 / 报名成功 / 名额已满 */
@@ -263,8 +263,8 @@ export default function ActivityCreate() {
     descriptionValue: string,
     statusValue: number,
   ): ActivitySaveBody => {
-    const toSeconds = (value: unknown, fallback: number) =>
-      value ? Math.floor((value as Dayjs).valueOf() / 1000) : fallback
+    const toSeconds = (value: unknown, fallback: number, boundary: 'start' | 'end') =>
+      value ? toActivityTimestamp(value as Dayjs, boundary) : fallback
     return {
       title: String(values.name ?? ''),
       title_en: originTitleEn,
@@ -274,8 +274,8 @@ export default function ActivityCreate() {
       cover_url: coverServerUrl || originCoverUrl,
       location: String(values.location ?? '').trim(),
       target_crowd: String(values.target_crowd ?? '').trim(),
-      start_date: toSeconds(values.start_date, originMeta.start),
-      end_date: toSeconds(values.end_date, originMeta.end),
+      start_date: toSeconds(values.start_date, originMeta.start, 'start'),
+      end_date: toSeconds(values.end_date, originMeta.end, 'end'),
       // 状态：存为草稿传 1，发布传 2
       status: statusValue,
       // 参与机构：抽屉回传的本地行 → 契约 institutions[]（空值回退原配置）

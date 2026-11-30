@@ -1,4 +1,4 @@
-import dayjs from 'dayjs'
+import dayjs, { type Dayjs } from 'dayjs'
 import type { ActivityItem } from '@/api/modules/activity'
 
 /** 发布状态：仅由后端 status 决定，不与活动时间或报名名额混算。 */
@@ -43,14 +43,25 @@ const activityTimeStatusOptions: Array<{
   { value: 'ended', label: '已结束', className: 'status--cancel' },
 ]
 
-/** 活动状态只根据当前时间与活动起止时间计算。 */
+/** 活动日期转换为秒级时间戳：开始日 00:00:00，结束日 23:59:59。 */
+export function toActivityTimestamp(value: Dayjs, boundary: 'start' | 'end'): number {
+  return (boundary === 'start' ? value.startOf('day') : value.endOf('day')).unix()
+}
+
+/** 活动状态按自然日计算，当前时间等于开始或结束时刻时也属于进行中。 */
 export function resolveActivityTimeStatus(
   record: Pick<ActivityItem, 'start_date' | 'end_date'>,
   nowSeconds: number = Math.floor(Date.now() / 1000),
 ): { key: ActivityTimeStatus; label: string; className: string } {
-  const key: ActivityTimeStatus = record.start_date && nowSeconds < record.start_date
+  const startSeconds = record.start_date
+    ? toActivityTimestamp(dayjs(record.start_date * 1000), 'start')
+    : 0
+  const endSeconds = record.end_date
+    ? toActivityTimestamp(dayjs(record.end_date * 1000), 'end')
+    : 0
+  const key: ActivityTimeStatus = startSeconds && nowSeconds < startSeconds
     ? 'notStarted'
-    : record.end_date && nowSeconds > record.end_date
+    : endSeconds && nowSeconds > endSeconds
       ? 'ended'
       : 'inProgress'
   const status = activityTimeStatusOptions.find((item) => item.value === key)!

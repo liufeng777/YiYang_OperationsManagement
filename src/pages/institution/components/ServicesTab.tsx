@@ -316,8 +316,8 @@ export default function ServicesTab({ detail, onCountChange }: ServicesTabProps)
   return (
     <>
       <Card variant="borderless" className="detail-card">
-        <div className="detail-card__header">
-          <div style={{ display: 'flex', alignItems: 'center' }}>
+        <div className="detail-card__header" style={{display: 'flex', justifyContent: 'space-between'}}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <h3>机构已添加服务</h3>
             <Button
               type="link"
