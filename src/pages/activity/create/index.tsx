@@ -3,7 +3,7 @@
  * 视觉对齐设计稿：左侧表单（基础信息 + 报名与参与设置 + 患者端展示详情 + 底部操作条）
  * 右侧患者端实时预览；参与机构配置抽屉（独立组件 components/InstitutionConfigDrawer）；患者端活动预览弹窗
  * 数据来源：GET/POST/PUT /v1/admin/activities（编辑 PUT 为全量覆盖）
- * 状态：存为草稿 → status=1；发布 → status=2；已发布过的活动再次编辑时不提供「存为草稿」
+ * 状态：普通草稿 → status=1；发布 → status=2；已下架未开始活动存草稿时保持 status=9
  */
 import { useEffect, useState } from 'react'
 import {
@@ -38,7 +38,7 @@ import InstitutionConfigDrawer, {
   toInstitutionRows,
   type ActivityInstitutionRow,
 } from '../components/InstitutionConfigDrawer'
-import { canEditActivity, toActivityTimestamp } from '../constants'
+import { canEditActivity, resolveDraftSaveStatus, toActivityTimestamp } from '../constants'
 import './index.less'
 
 /** 预览状态：正常报名 / 报名成功 / 名额已满 */
@@ -142,7 +142,7 @@ export default function ActivityCreate() {
   const [originCoverUrl, setOriginCoverUrl] = useState('')
   /** 英文标题已从页面移除，编辑时保留原值避免全量覆盖清空 */
   const [originTitleEn, setOriginTitleEn] = useState('')
-  /** 编辑态原始状态：仅草稿（1）允许再次「存为草稿」 */
+  /** 编辑态原始状态：用于控制草稿入口及保存后的发布状态 */
   const [originStatus, setOriginStatus] = useState<number | null>(null)
   /** 编辑态原始时间：用户清空日期时回退原值，避免被 0 覆盖 */
   const [originMeta, setOriginMeta] = useState<{ start: number; end: number }>({
@@ -158,8 +158,8 @@ export default function ActivityCreate() {
 
   const totalCapacity = institutions.reduce((sum, item) => sum + (item.capacity || 0), 0)
   const feeText = feeType === 'free' ? '免费' : '付费'
-  /** 仅未发布过（新建或草稿）的活动可「存为草稿」 */
-  const draftVisible = !isEdit
+  /** 新建及已下架且未开始的活动可「存为草稿」；编辑页进入前已校验活动进度 */
+  const draftVisible = !isEdit || originStatus === STATUS_UNPUBLISHED
 
   /** 封面（cover_url）：本地预览 + 后台上传，成功后保存服务器地址 */
   const handleCoverUpload = async (file: File) => {
@@ -276,7 +276,7 @@ export default function ActivityCreate() {
       target_crowd: String(values.target_crowd ?? '').trim(),
       start_date: toSeconds(values.start_date, originMeta.start, 'start'),
       end_date: toSeconds(values.end_date, originMeta.end, 'end'),
-      // 状态：存为草稿传 1，发布传 2
+      // 状态：普通草稿传 1，已下架活动存草稿传 9，发布传 2
       status: statusValue,
       // 参与机构：抽屉回传的本地行 → 契约 institutions[]（空值回退原配置）
       institutions: toInstitutionConfigs(institutions, originInstitutions),
@@ -300,7 +300,8 @@ export default function ActivityCreate() {
       message.warning('请先配置参与机构：需至少配置一家')
       return
     }
-    const payload = buildPayload(values, description, statusValue)
+    const saveStatus = isDraft ? resolveDraftSaveStatus(originStatus) : statusValue
+    const payload = buildPayload(values, description, saveStatus)
     setSubmitting(true)
     try {
       if (isEdit && params.id) {
@@ -558,7 +559,7 @@ export default function ActivityCreate() {
             <Card variant="borderless" className="create-card create-card--footer">
                   <div className="create-footer">
                     <Button onClick={() => setPreviewOpen(true)}>手机预览</Button>
-                    {/* 已发布过的活动（含已下架）不再提供「存为草稿」 */}
+                    {/* 已下架且未开始的活动存为草稿后仍保持已下架，可继续重新发布 */}
                     {draftVisible && (
                       <Button
                         onClick={() => void submitActivity(STATUS_DRAFT)}

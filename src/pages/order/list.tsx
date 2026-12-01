@@ -206,19 +206,14 @@ export default function OrderList() {
       {
         title: '订单号',
         key: 'order_no',
-        render: (_, record) => (
-          <div className="order-service">
-            <strong>{record.order_no}</strong>
-            <span>{record.remark || '—'}</span>
-          </div>
-        ),
+        dataIndex: 'order_no',
       },
       {
-        title: '联系人',
-        key: 'contact',
+        title: '用户',
+        key: 'member_name',
         render: (_, record) => (
           <div className="order-user">
-            <strong><SensitiveText type="name" value={record.contact_name} /></strong>
+            <strong><SensitiveText type="name" value={record.member_name} /></strong>
             <SensitiveText type="phone" value={record.contact_phone} />
           </div>
         ),

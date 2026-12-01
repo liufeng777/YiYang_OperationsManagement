@@ -65,6 +65,7 @@ export interface OrderDetail {
   service_name?: string
   service_category?: number
   /** 耗材明细 */
+  is_use_consumables: number; // 0 / 1
   consumables?: OrderConsumable[]
   contact_name?: string
   contact_phone?: string

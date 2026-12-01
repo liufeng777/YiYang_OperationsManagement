@@ -182,15 +182,14 @@ export default function OrderDetailPage() {
         children: (
           <span>
             <SensitiveText allowReveal type="name" value={order.member_name} />
-            <span>{` (ID: ${order.member_id})`}</span>
           </span>
         ),
       },
-      {
-        key: 'member_phone',
-        label: '会员手机号',
-        children: <SensitiveText allowReveal type="phone" value={order.member_phone} />,
-      },
+      // {
+      //   key: 'member_phone',
+      //   label: '会员手机号',
+      //   children: <SensitiveText allowReveal type="phone" value={order.member_phone} />,
+      // },
       { key: 'created_at', label: '下单时间', children: fmtTime(order.created_at) },
       {
         key: 'contact',
@@ -210,6 +209,7 @@ export default function OrderDetailPage() {
         label: '服务次数',
         children: `${order.served_count ?? 0} / ${order.service_count ?? 0} 次`,
       },
+      { key: 'is_use_consumables', label: '是否耗材', children: !!order.is_use_consumables ? '是' : '否' },
       { key: 'total_amount', label: '原价', children: formatAmount(order.total_amount) },
       {
         key: 'discount_amount',
@@ -229,13 +229,6 @@ export default function OrderDetailPage() {
     }
     if (order.completed_at) {
       items.push({ key: 'completed_at', label: '完成时间', children: fmtTime(order.completed_at) })
-    }
-    if (order.assigned_staff != null) {
-      items.push({
-        key: 'assigned_staff',
-        label: '意向服务人员',
-        children: `员工 ID ${order.assigned_staff}`,
-      })
     }
     if (order.cancelled_at || order.cancel_reason) {
       items.push({

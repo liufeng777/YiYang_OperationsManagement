@@ -77,6 +77,11 @@ export function canEditActivity(
   )
 }
 
+/** 已下架活动存为草稿时保留下架状态，避免被普通草稿状态覆盖。 */
+export function resolveDraftSaveStatus(originStatus: number | null): number {
+  return originStatus === 9 ? 9 : 1
+}
+
 /** UTC 秒 → 日期文案：当年只显示「MM-DD」，跨年显示「YYYY-MM-DD」；缺值显示 -。 */
 export function formatActivityDate(
   seconds?: number,
