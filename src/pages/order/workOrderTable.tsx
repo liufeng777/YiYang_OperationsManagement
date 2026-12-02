@@ -10,15 +10,8 @@ import SensitiveText from '@/components/SensitiveText'
 import { formatDateTime } from '@/utils'
 import './workOrderTable.less'
 
-/** 工单状态文案（共通 §6.2）：1-待排单 2-待接单 3-已接单 4-已签到 5-服务中 6-已完成 7-已取消 */
 export const WORK_ORDER_STATUS_TEXT: Record<number, string> = {
-  1: '待排单',
-  2: '待接单',
-  3: '已接单',
-  4: '已签到',
-  5: '服务中',
-  6: '已完成',
-  7: '已取消',
+  1: '待排单', 2: '待接单(已派单)', 3: '待服务', 4: '服务中', 5: '已完成', 8: '已取消', 9: '服务终止',
 }
 
 const WORK_ORDER_STATUS_TONE: Record<number, string> = {
@@ -27,8 +20,8 @@ const WORK_ORDER_STATUS_TONE: Record<number, string> = {
   3: 'info',
   4: 'info',
   5: 'success',
-  6: 'success',
-  7: 'danger',
+  8: 'cancel',
+  9: 'danger',
 }
 
 const fmtTime = (seconds?: number | null, format = 'YYYY-MM-DD HH:mm') =>

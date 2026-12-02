@@ -86,6 +86,8 @@ export interface RefundWorkOrder {
   completed_at?: number
   /** 取消时间（UTC 秒） */
   cancelled_at?: number
+  planned_start_at: number
+  planned_stop_at: number
 }
 
 /** 退款单（列表项与详情字段一致，详情额外返回订单 / 履约摘要） */

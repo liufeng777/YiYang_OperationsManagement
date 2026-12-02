@@ -26,7 +26,7 @@ import type {
   RefundQueryResult,
   RefundWorkOrder,
 } from '@/api/modules/refund'
-import { formatAmount, formatDateTime } from '@/utils'
+import { formatAmount, formatDateTime, formatDateTimeRange } from '@/utils'
 import { ORDER_STATUS_TEXT, ORDER_STATUS_TONE } from '@/pages/order/constants'
 import RefundApproveModal from './components/RefundApproveModal'
 import useManualRefund from './useManualRefund'
@@ -711,10 +711,10 @@ export default function RefundDetail() {
                             <i>服务人员</i>
                             {record.staff_name || '待分配'}
                           </span>
-                          <span>
-                            <i>期望上门</i>
-                            {fmtTime(record.expected_start_at)}
-                          </span>
+                          {record.planned_start_at && <span>
+                            <i>服务时间</i>
+                            {formatDateTimeRange(record.planned_start_at, record.planned_stop_at)}
+                          </span>}
                           <span>
                             <i>完成时间</i>
                             {fmtTime(record.completed_at)}
