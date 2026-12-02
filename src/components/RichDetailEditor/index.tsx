@@ -36,6 +36,7 @@ export default function RichDetailEditor({
   minHeight = 400,
 }: RichDetailEditorProps) {
   const [open, setOpen] = useState(false)
+  const [imageUploading, setImageUploading] = useState(false)
   // 打开瞬间才从 value 同步一次草稿（编辑器只在首次挂载读 value）
   const [draft, setDraft] = useState('')
 
@@ -45,6 +46,7 @@ export default function RichDetailEditor({
   }
 
   const handleSave = () => {
+    if (imageUploading) return
     onChange?.(draft)
     setOpen(false)
   }
@@ -71,7 +73,7 @@ export default function RichDetailEditor({
         footer={
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
             <Button onClick={() => setOpen(false)}>取消</Button>
-            <Button type="primary" onClick={handleSave}>
+            <Button type="primary" disabled={imageUploading} onClick={handleSave}>
               保存
             </Button>
           </div>
@@ -81,6 +83,7 @@ export default function RichDetailEditor({
           value={toSeed(draft)}
           minHeight={minHeight}
           onChange={(_, json) => setDraft(JSON.stringify(json))}
+          onUploadingChange={setImageUploading}
         />
       </Drawer>
     </div>

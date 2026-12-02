@@ -288,6 +288,10 @@ export default function ActivityCreate() {
    * @param statusValue 1-存为草稿（允许暂不配置参与机构）；2-发布（要求至少一家参与机构）
    */
   const submitActivity = async (statusValue: number) => {
+    if (uploading) {
+      message.warning('图片上传中，请等待上传完成后再保存')
+      return
+    }
     const isDraft = statusValue === STATUS_DRAFT
     let values: Record<string, unknown>
     try {
@@ -563,7 +567,7 @@ export default function ActivityCreate() {
                     {draftVisible && (
                       <Button
                         onClick={() => void submitActivity(STATUS_DRAFT)}
-                        disabled={submitting || detailLoading}
+                        disabled={submitting || detailLoading || uploading}
                       >
                         存为草稿
                       </Button>
@@ -572,6 +576,7 @@ export default function ActivityCreate() {
                       icon={<CheckOutlined />}
                       type="primary"
                       loading={submitting || detailLoading}
+                      disabled={uploading}
                       onClick={() => void submitActivity(STATUS_PUBLISHED)}
                     >
                       {

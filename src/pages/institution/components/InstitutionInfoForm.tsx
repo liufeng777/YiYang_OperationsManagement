@@ -102,6 +102,10 @@ export default function InstitutionInfoForm({ detail, onSaved, onCancel }: Insti
   }
 
   const handleSave = async () => {
+    if (uploading) {
+      message.warning('图片上传中，请等待上传完成后再保存')
+      return
+    }
     let values: InstitutionInfoValues
     try {
       values = await form.validateFields()
@@ -258,7 +262,13 @@ export default function InstitutionInfoForm({ detail, onSaved, onCancel }: Insti
           </span>
           <div>
             {isCreate && <Button onClick={onCancel}>取消</Button>}
-            <Button type="primary" icon={<CheckOutlined />} loading={submitting} onClick={handleSave}>
+            <Button
+              type="primary"
+              icon={<CheckOutlined />}
+              loading={submitting}
+              disabled={uploading}
+              onClick={handleSave}
+            >
               {isCreate ? '保存并进入配置' : '保存修改'}
             </Button>
           </div>

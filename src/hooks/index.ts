@@ -45,6 +45,12 @@ export function useImageUpload() {
       setUploading(true)
       try {
         const result = await uploadApi.uploadFile(file)
+        if (!result.url) {
+          const error = new Error('上传接口未返回文件地址')
+          message.error('上传失败：接口未返回文件地址，请重新上传')
+          handlers?.onError?.(error)
+          return null
+        }
         handlers?.onUploaded?.(result.url, { url: result.url, key: result.key })
         return result.url
       } catch (error) {

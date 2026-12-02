@@ -125,6 +125,10 @@ export default function ArticleEdit() {
 
   /** 保存：publish=true 时落库后调发布接口 */
   const handleSave = async (publish: boolean) => {
+    if (uploading) {
+      message.warning('图片上传中，请等待上传完成后再保存')
+      return
+    }
     let values: ArticleFormValues
     try {
       values = await form.validateFields()
@@ -294,10 +298,15 @@ export default function ArticleEdit() {
                     </Form.Item>
                     {/* <p className="publish-note">保存草稿不会对外展示；发布后内容将同步至对应患者端。</p> */}
                     <div className="publish-actions">
-                      <Button loading={submitting} onClick={() => handleSave(false)}>
+                      <Button loading={submitting} disabled={uploading} onClick={() => handleSave(false)}>
                         保存草稿
                       </Button>
-                      <Button type="primary" loading={submitting} onClick={() => handleSave(true)}>
+                      <Button
+                        type="primary"
+                        loading={submitting}
+                        disabled={uploading}
+                        onClick={() => handleSave(true)}
+                      >
                         保存并发布
                       </Button>
                     </div>

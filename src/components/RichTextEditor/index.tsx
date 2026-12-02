@@ -47,6 +47,8 @@ interface RichTextEditorProps {
   minHeight?: number
   /** 是否展示「插入图片」按钮，默认 true */
   enableImage?: boolean
+  /** 图片上传状态变化，供外层保存按钮设置提交门禁 */
+  onUploadingChange?: (uploading: boolean) => void
 }
 
 interface ToolbarItem {
@@ -80,9 +82,11 @@ export default function RichTextEditor({
   onChange,
   minHeight = 320,
   enableImage = true,
+  onUploadingChange,
 }: RichTextEditorProps) {
   const { message } = App.useApp()
   const [colorOpen, setColorOpen] = useState(false)
+  const [imageUploading, setImageUploading] = useState(false)
   const initialContentRef = useRef<string | JSONContent>(
     isJSONContent(value) ? value : value && value.trim() ? value : EMPTY_HTML,
   )
@@ -123,8 +127,11 @@ export default function RichTextEditor({
       if (!editor) return false
       const localUrl = URL.createObjectURL(file)
       editor.chain().focus().setImage({ src: localUrl }).run()
+      setImageUploading(true)
+      onUploadingChange?.(true)
       try {
         const result = await uploadApi.uploadFile(file)
+        if (!result.url) throw new Error('上传接口未返回图片地址')
         const { state, view } = editor
         state.doc.descendants((node, pos) => {
           if (node.type.name === 'image' && node.attrs.src === localUrl) {
@@ -148,10 +155,13 @@ export default function RichTextEditor({
         })
         URL.revokeObjectURL(localUrl)
         message.warning('图片上传失败，请稍后重试')
+      } finally {
+        setImageUploading(false)
+        onUploadingChange?.(false)
       }
       return false
     },
-    [editor, message],
+    [editor, message, onUploadingChange],
   )
 
   /** 设置文字颜色 */
@@ -350,9 +360,19 @@ export default function RichTextEditor({
         </Popover>
         {items.slice(8).map(renderButton)}
         {enableImage && (
-          <Upload accept="image/*" showUploadList={false} beforeUpload={handleImageUpload}>
+          <Upload
+            accept="image/*"
+            showUploadList={false}
+            disabled={imageUploading}
+            beforeUpload={handleImageUpload}
+          >
             <Tooltip title="插入图片">
-              <Button size="small" type="text" icon={<PictureOutlined />} disabled={!editor} />
+              <Button
+                size="small"
+                type="text"
+                icon={<PictureOutlined />}
+                disabled={!editor || imageUploading}
+              />
             </Tooltip>
           </Upload>
         )}

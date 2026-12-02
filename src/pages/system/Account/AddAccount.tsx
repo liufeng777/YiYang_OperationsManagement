@@ -134,6 +134,10 @@ export default function AddAccount({ open, initial = null, onClose, onSaved }: A
     checked ? STATUS_ENABLED : STATUS_DISABLED
 
   const handleSubmit = async () => {
+    if (uploading) {
+      message.warning('头像上传中，请等待上传完成后再确认')
+      return
+    }
     let values: AccountFormValues
     try {
       values = await form.validateFields()
@@ -188,7 +192,7 @@ export default function AddAccount({ open, initial = null, onClose, onSaved }: A
       footer={
         <div className="account-drawer__footer">
           <Button onClick={onClose}>取消</Button>
-          <Button type="primary" loading={submitting} onClick={handleSubmit}>
+          <Button type="primary" loading={submitting} disabled={uploading} onClick={handleSubmit}>
             确认
           </Button>
         </div>

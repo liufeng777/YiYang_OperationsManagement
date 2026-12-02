@@ -164,6 +164,10 @@ export default function ContentBanner() {
   }
 
   const handleSave = async () => {
+    if (uploading) {
+      message.warning('图片上传中，请等待上传完成后再保存')
+      return
+    }
     let values: BannerFormValues
     try {
       values = await form.validateFields()
@@ -383,7 +387,7 @@ export default function ContentBanner() {
         footer={
           <Space style={{ justifyContent: 'flex-end', width: '100%' }}>
             <Button onClick={closeDrawer}>取消</Button>
-            <Button type="primary" loading={submitting} onClick={handleSave}>
+            <Button type="primary" loading={submitting} disabled={uploading} onClick={handleSave}>
               保存
             </Button>
           </Space>

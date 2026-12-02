@@ -240,6 +240,10 @@ export default function ServiceEditorPage() {
 
   /** 保存：按 ServiceItem DTO 组装入参（TODO: 接 createService / updateService） */
   const handleSave = async (targetStatus: 'draft' | 'on') => {
+    if (uploading) {
+      message.warning('图片上传中，请等待上传完成后再保存')
+      return
+    }
     form.setFieldValue('publishStatus', targetStatus)
     let values: ServiceFormValues
     try {
@@ -645,7 +649,13 @@ export default function ServiceEditorPage() {
             <div className="service-editor__footer">
               <span>上架后机构可从服务池选择添加；历史订单保留创建时快照。</span>
               <div>
-                <Button type="primary" icon={<CheckOutlined />} loading={submitting} onClick={() => handleSave('on')}>
+                <Button
+                  type="primary"
+                  icon={<CheckOutlined />}
+                  loading={submitting}
+                  disabled={uploading}
+                  onClick={() => handleSave('on')}
+                >
                   保存并上架
                 </Button>
               </div>
