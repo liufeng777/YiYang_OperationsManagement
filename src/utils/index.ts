@@ -41,3 +41,13 @@ export function downloadBlob(blob: Blob, filename: string) {
   link.click()
   URL.revokeObjectURL(url)
 }
+
+/** 格式化秒级 Unix 时间戳区间；同一天仅保留结束时间的时分。 */
+export function formatDateTimeRange(startAt?: number | null, stopAt?: number | null) {
+  if (!startAt || !stopAt) return '-'
+  const start = dayjs(startAt * 1000)
+  const stop = dayjs(stopAt * 1000)
+  if (!start.isValid() || !stop.isValid()) return '-'
+  const stopFormat = start.isSame(stop, 'day') ? 'HH:mm' : 'YYYY-MM-DD HH:mm'
+  return `${start.format('YYYY-MM-DD HH:mm')} ~ ${stop.format(stopFormat)}`
+}

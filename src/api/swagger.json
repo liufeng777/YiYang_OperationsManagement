@@ -7224,7 +7224,7 @@
                   },
                   {
                       "type": "integer",
-                      "description": "注册来源 1-员工邀请 2-会员邀请 3-客服邀请 4-自主注册，选填",
+                      "description": "注册来源 1-员工邀请 2-会员邀请 3-客服邀请 4-无邀请归因，选填",
                       "name": "register_source",
                       "in": "query"
                   },

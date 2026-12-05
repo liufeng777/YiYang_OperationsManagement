@@ -15,13 +15,15 @@ import type { ApiPageParams, ApiPageResult } from '@/types/api'
  */
 export type LeadStatus = 1 | 2 | 3 | 4 | 9
 
-/** 跟进方式（指南 §2.4，跟进记录 action）：1-语音 2-文字 3-视频 4-在店 5-上门 */
+/** 跟进方式（跟进记录 action）：1-电话沟通 2-线上沟通 3-到院/到站接待 4-上门拜访 5-其他 */
 export type LeadFollowupType = 1 | 2 | 3 | 4 | 5
 
 /** 跟进履历元素（指南 §4.11 followup_records） */
 export interface LeadFollowupRecord {
-  /** 跟进时间 UTC 秒 */
+  /** 记录写入时间 UTC 秒 */
   ts: number
+  /** 跟进时间 UTC 秒（业务时间，补充录入时可早于 ts；缺失时回退 ts） */
+  followup_time?: number
   /** 跟进方式（LeadFollowupType） */
   action: number
   /** 跟进内容 */
@@ -122,11 +124,20 @@ export function assignLead(id: number, assignee: number, remark?: string) {
 
 /**
  * 跟进 POST /admin/leads/:id/followup（lead:edit；swagger admin.ReqFollowupLead）
- * content 必填；followup_type：1-语音 2-文字 3-视频 4-在店 5-上门；跟进人由 JWT 登录态落库，前端无需传 operator
+ * content 必填；followup_type：1-电话沟通 2-线上沟通 3-到院/到站接待 4-上门拜访 5-其他；
+ * followup_time：跟进时间 UTC 秒（补充录入时可早于当前时间，缺省由服务端取当前时间）；
+ * 跟进人由 JWT 登录态落库，前端无需传 operator
  */
 export function addLeadFollowup(
   id: number,
-  data: { content: string; followup_type?: LeadFollowupType; operator?: string; result?: string },
+  data: {
+    content: string
+    followup_type?: LeadFollowupType
+    /** 跟进时间 UTC 秒 */
+    followup_time?: number
+    operator?: string
+    result?: string
+  },
 ) {
   return http.post<null>(`/admin/leads/${id}/followup`, data)
 }
@@ -165,7 +176,8 @@ export function convertLead(id: number) {
 
 /**
  * 流失/无效 POST /admin/leads/:id/lost（lead:manage；swagger admin.ReqMarkLeadLost，remark 为 query 选填）
- * body {status: 9, reason?}；权威口径 9-流失（6 已废弃禁用）；仅 1/2/4 可标记，终态报错
+ * body {status: 9, reason?}；reason 为流失原因文案（前端枚举下拉，落库为字符串）；
+ * 权威口径 9-流失（6 已废弃禁用）；仅 1/2/4 可标记，终态报错
  */
 export function loseLead(id: number, reason?: string, remark?: string) {
   return http.post<null>(`/admin/leads/${id}/lost`, { status: 9, reason }, { params: { remark } })

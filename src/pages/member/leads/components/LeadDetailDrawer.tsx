@@ -5,13 +5,16 @@
  * 操作前置（指南 §5.2）：认领仅 1/4 →2；跟进仅 2；转派仅 1/2/4 →2；转化复核仅 1/2；流失仅 1/2/4；3/9 终态全部禁用
  */
 import { useCallback, useEffect, useState } from 'react'
-import { App, Button, Descriptions, Drawer, Empty, Form, Input, Modal, Select, Space, Spin, Timeline } from 'antd'
+import { App, Button, DatePicker, Descriptions, Drawer, Empty, Form, Input, Modal, Select, Space, Spin, Timeline } from 'antd'
+import dayjs from 'dayjs'
+import type { Dayjs } from 'dayjs'
 import { leadApi, staffApi } from '@/api'
 import type { LeadDetailDTO, LeadFollowupType } from '@/api/modules/lead'
 import type { StaffDTO } from '@/api/modules/staff'
 import { formatDateTime } from '@/utils'
 import {
   LEAD_FOLLOWUP_TYPE_TEXT,
+  LEAD_LOST_REASON_SELECT_OPTIONS,
   LEAD_SOURCE_TEXT,
   LEAD_STATUS_TEXT,
   LEAD_TASK_TYPE_TEXT,
@@ -27,11 +30,20 @@ export interface LeadDetailDrawerProps {
   onChanged: () => void
 }
 
-/** 跟进方式选项（指南 §2.4） */
+/** 跟进方式选项（1-电话沟通 / 2-线上沟通 / 3-到院/到站接待 / 4-上门拜访 / 5-其他） */
 const FOLLOWUP_TYPE_OPTIONS = Object.entries(LEAD_FOLLOWUP_TYPE_TEXT).map(([key, label]) => ({
   label,
   value: Number(key) as LeadFollowupType,
 }))
+
+/** 添加跟进表单值 */
+interface FollowupFormValues {
+  followup_type: LeadFollowupType
+  content: string
+  /** 跟进时间（补充录入时可选历史时间，默认当前年月日时分） */
+  followup_time: Dayjs
+  result?: string
+}
 
 /** 线索来源文案（未命中回显原始值） */
 const sourceText = (value?: number) => (value == null ? '—' : (LEAD_SOURCE_TEXT[value] ?? value))
@@ -49,7 +61,7 @@ export default function LeadDetailDrawer({ leadId, open, onClose, onChanged }: L
   const [assignStaffId, setAssignStaffId] = useState<number | null>(null)
   const [assigning, setAssigning] = useState(false)
   /** 添加跟进表单 */
-  const [followupForm] = Form.useForm<{ followup_type: LeadFollowupType; content: string; result?: string }>()
+  const [followupForm] = Form.useForm<FollowupFormValues>()
   const [followupSubmitting, setFollowupSubmitting] = useState(false)
   /** 转派弹窗 */
   const [transferOpen, setTransferOpen] = useState(false)
@@ -76,12 +88,18 @@ export default function LeadDetailDrawer({ leadId, open, onClose, onChanged }: L
     }
   }, [leadId])
 
+  /** 重置跟进表单（跟进时间回填当前年月日时分，便于继续补充录入） */
+  const resetFollowupForm = useCallback(() => {
+    followupForm.resetFields()
+    followupForm.setFieldValue('followup_time', dayjs())
+  }, [followupForm])
+
   /** 打开抽屉：重置并拉取详情 + 在职员工选项（认领/转派共用） */
   useEffect(() => {
     if (!open || leadId == null) return
     setDetail(null)
     setAssignStaffId(null)
-    followupForm.resetFields()
+    resetFollowupForm()
     void fetchDetail()
     void (async () => {
       try {
@@ -91,7 +109,7 @@ export default function LeadDetailDrawer({ leadId, open, onClose, onChanged }: L
         setStaffList([])
       }
     })()
-  }, [open, leadId, fetchDetail, followupForm])
+  }, [open, leadId, fetchDetail, resetFollowupForm])
 
   /** 操作前置（指南 §5.2 迁移规则表；3/9 为终态） */
   const status = detail?.status
@@ -126,10 +144,10 @@ export default function LeadDetailDrawer({ leadId, open, onClose, onChanged }: L
     }
   }
 
-  /** 添加跟进（指南 §4.4：仅 2 跟进中；跟进人由 JWT 落库，前端不传） */
+  /** 添加跟进（指南 §4.4：仅 2 跟进中；跟进人由 JWT 落库，前端不传；followup_time 传 UTC 秒） */
   const handleAddFollowup = async () => {
     if (!detail) return
-    let values: { followup_type: LeadFollowupType; content: string; result?: string }
+    let values: FollowupFormValues
     try {
       values = await followupForm.validateFields()
     } catch {
@@ -140,10 +158,11 @@ export default function LeadDetailDrawer({ leadId, open, onClose, onChanged }: L
       await leadApi.addLeadFollowup(detail.id, {
         followup_type: values.followup_type,
         content: values.content,
+        followup_time: Math.floor(values.followup_time.valueOf() / 1000),
         result: values.result?.trim() || undefined,
       })
       message.success('跟进记录已添加')
-      followupForm.resetFields()
+      resetFollowupForm()
       await fetchDetail()
       onChanged()
     } catch {
@@ -355,7 +374,8 @@ export default function LeadDetailDrawer({ leadId, open, onClose, onChanged }: L
                         <div className="followup-item__meta">
                           <strong>{item.operator_name || item.operator || '—'}</strong>
                           <span>
-                            {LEAD_FOLLOWUP_TYPE_TEXT[item.action] ?? '跟进'} · {fmtTime(item.ts)}
+                            {LEAD_FOLLOWUP_TYPE_TEXT[item.action] ?? '跟进'} ·{' '}
+                            {fmtTime(item.followup_time ?? item.ts)}
                           </span>
                         </div>
                         <p>{item.remark || '—'}</p>
@@ -368,7 +388,24 @@ export default function LeadDetailDrawer({ leadId, open, onClose, onChanged }: L
                 <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无跟进记录" />
               )}
               {canFollowup ? (
-                <Form form={followupForm} layout="vertical" className="lead-drawer__followup-form">
+                <Form
+                  form={followupForm}
+                  layout="vertical"
+                  className="lead-drawer__followup-form"
+                  initialValues={{ followup_time: dayjs() }}
+                >
+                  <Form.Item
+                    name="followup_time"
+                    label="跟进时间"
+                    rules={[{ required: true, message: '请选择跟进时间' }]}
+                  >
+                    <DatePicker
+                      showTime={{ format: 'HH:mm' }}
+                      format="YYYY-MM-DD HH:mm"
+                      placeholder="默认当前时间，可回填历史跟进时间"
+                      style={{ width: '100%' }}
+                    />
+                  </Form.Item>
                   <Form.Item
                     name="followup_type"
                     label="跟进方式"
@@ -495,7 +532,11 @@ export default function LeadDetailDrawer({ leadId, open, onClose, onChanged }: L
       >
         <Form form={lostForm} layout="vertical" preserve={false}>
           <Form.Item name="reason" label="流失原因（选填）">
-            <Input.TextArea rows={2} maxLength={200} placeholder="如：号码为空号、明确无服务需求" />
+            <Select
+              allowClear
+              options={LEAD_LOST_REASON_SELECT_OPTIONS}
+              placeholder="请选择流失原因"
+            />
           </Form.Item>
         </Form>
       </Modal>
