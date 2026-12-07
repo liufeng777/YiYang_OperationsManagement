@@ -8,6 +8,9 @@ const resolve = (p: string) => fileURLToPath(new URL(p, import.meta.url)).replac
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd())
   return {
+    // 相对 base：产物用 ./assets/... 引用，可部署到任意子目录（如 https://h5.xfyyhly.com/admin/）
+    // 配合 HashRouter 使用：子路由走 #/xxx，无需服务器为前端路由做 index.html 回退
+    base: './',
     plugins: [react()],
     resolve: {
       alias: {

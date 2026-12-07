@@ -5,7 +5,8 @@ import { App as AntdApp, ConfigProvider } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
 import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
-import { BrowserRouter } from 'react-router-dom'
+// HashRouter：后台部署在子目录（如 /admin/）时无需服务器配置子路由回退，刷新任意页面都不会 404
+import { HashRouter } from 'react-router-dom'
 import antdTheme from '@/config/antdTheme'
 import AppRouter from '@/router'
 
@@ -15,9 +16,9 @@ export default function App() {
   return (
     <ConfigProvider locale={zhCN} theme={antdTheme}>
       <AntdApp>
-        <BrowserRouter>
+        <HashRouter>
           <AppRouter />
-        </BrowserRouter>
+        </HashRouter>
       </AntdApp>
     </ConfigProvider>
   )

@@ -57,6 +57,8 @@ interface ServiceFormValues {
   duration?: number
   audience?: string
   package?: string
+  /** 服务简介：列表 / 患者端卡片展示的简短说明 */
+  brief?: string
   /** '1' 涉及耗材（is_consumable_supported）/ '2' 不涉及 */
   consumable: '1' | '2'
   consumableSpec?: string
@@ -249,7 +251,7 @@ export default function ServiceEditorPage() {
     try {
       values = await form.validateFields()
     } catch {
-      message.warning('请先完善必填项：服务名称、服务分类、参考起售价、计价单位、列表摘要')
+      message.warning('请先完善必填项：服务名称、服务分类、服务方式、参考起售价、计价单位')
       return
     }
     // 服务过程（processSteps）序列化为 JSON 字符串提交，与后端 service_process 字段对齐
@@ -257,6 +259,7 @@ export default function ServiceEditorPage() {
       category_id: values.category_id,
       name: values.name,
       name_en: detail?.name_en ?? '',
+      brief: values.brief?.trim() ?? '',
       description, // 富文本 JSON 字符串
       duration: values.duration,
       target_crowd: values.target_crowd,
@@ -523,6 +526,16 @@ export default function ServiceEditorPage() {
                       mode="multiple"
                       placeholder="请选择一项或多项"
                       options={vitalSignOptions}
+                    />
+                  </Form.Item>
+                  <Form.Item
+                    className="form-grid__span-2"
+                    name="brief"
+                    label={<span>服务简介</span>}
+                  >
+                    <Input
+                      maxLength={200}
+                      placeholder="简要介绍该服务，如：专业护理人员上门提供全身清洁与皮肤护理"
                     />
                   </Form.Item>
                 </div>

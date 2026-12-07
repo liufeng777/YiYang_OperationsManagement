@@ -11,7 +11,8 @@ type LazyFactory = () => Promise<LazyModule>
 
 const RELOAD_KEY_PREFIX = 'yiyang:route-chunk-reload:'
 
-const getReloadKey = () => `${RELOAD_KEY_PREFIX}${window.location.pathname}`
+// hash 路由下 pathname 恒为同一个入口文件，需连同 hash（当前页面路由）一起作为重载标记，避免不同页面互相干扰
+const getReloadKey = () => `${RELOAD_KEY_PREFIX}${window.location.pathname}${window.location.hash}`
 
 const hasReloaded = () => {
   try {

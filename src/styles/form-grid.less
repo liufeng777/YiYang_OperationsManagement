@@ -6,6 +6,7 @@
  *     <Form.Item ... />
  *   </div>
  * 跨整行：<Form.Item className="form-grid__full" ... />
+ * 跨 2 列：<Form.Item className="form-grid__span-2" ... />
  * 相邻多个 .form-grid 行之间的上下间距统一为 @spacing-md（16px），
  * 行内列间距与网格内部行距同为 @spacing-md；Form.Item 底距归零，行距统一由网格承担。
  * 复用页面：服务详情 / 活动创建 / 协议编辑 / 科普文章编辑 / 帮助与电话 / 消息模板 Drawer
@@ -37,6 +38,11 @@
   /* 跨整行字段 */
   &__full {
     grid-column: 1 / -1;
+  }
+
+  /* 跨 2 列字段（与相邻字段同排，宽度为单列的两倍） */
+  &__span-2 {
+    grid-column: span 2;
   }
 
   /* 行内表单项：底距归零，行距统一由网格 gap / 相邻 margin 承担 */

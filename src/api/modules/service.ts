@@ -28,6 +28,7 @@ export interface ServiceItem {
   category_id: number // 服务分类 id
   name: string
   name_en?: string // 英文名
+  brief?: string // 服务简介（列表 / 卡片展示的简短说明）
   description?: string // 富文本编辑
   duration?: number // 单次服务时长
   /** 是否可选配耗材：后端字段名为 support_consum（0-否 1-是） */
@@ -97,6 +98,8 @@ export interface ServiceSaveBody {
   unit: string
   name_en?: string
   cover_url?: string
+  /** 服务简介，选填 */
+  brief?: string
   /** JSON 模板 */
   description?: string
   /** 单次时长（分钟） */

@@ -42,12 +42,14 @@ function handleUnauthorized(msg?: string) {
   redirectTimer = window.setTimeout(() => {
     redirectTimer = null
     // 先取路径再清 token：清空后 AuthGuard 会立刻重定向，届时拿不到原页面路径
-    const onLoginPage = window.location.pathname.includes('/login')
+    // hash 路由下登录页在 #/login，判断原页面是否已登录页
+    const onLoginPage = window.location.hash.includes('/login')
     // 延迟结束后才登出，否则 AuthGuard 会在提示展示期间就把页面跳走
     useUserStore.getState().logout()
-    // 已在登录页（如登录接口自身返回 401）无需整页刷新，保留错误提示即可
+    // 已在登录页（如登录接口自身返回 401）无需再跳转，保留错误提示即可
     if (onLoginPage) return
-    window.location.href = '/login'
+    // 用 hash 跳转（而非 /login）：后台部署在子目录时整页跳 /login 会跑到站点根
+    window.location.hash = '#/login'
   }, LOGIN_REDIRECT_DELAY)
 }
 
