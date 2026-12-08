@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Card, Col, DatePicker, Empty, Row } from 'antd'
+import { Button, Card, Col, DatePicker, Empty, Row, Tooltip } from 'antd'
 import FillTable from '@/components/FillTable'
 import type { ColumnsType } from 'antd/es/table'
 import { BarChartOutlined, RightOutlined } from '@ant-design/icons'
@@ -199,12 +199,15 @@ export default function Dashboard() {
    * - ts 实际为字符串：月视图按日（"2026-10-01" / "10-02"），日视图按小时（"2026-10-20 00:00" / "10-20 01:00"）
    * - 标签只保留变化部分：按日 → MM-DD，按小时 → HH:mm；
    *   公共部分（年月 / 年月日）上提到卡片标题后展示
-   * - 点数较多（dense）时缩小柱宽与间隙，柱上数值省略（悬停 title 查看）
+   * - 悬停提示需要完整时间：短 ts 用首个完整 ts（或所选区间）的年份补齐
+   * - 净成交金额常带角分，柱上数值小数位按数据自适应（存在小数保留 2 位，否则取整）
    */
   const trend = useMemo(() => {
     const list: DashboardTrendPoint[] = dataset?.paid_trend ?? []
     const hourly = list.some((point) => typeof point.ts === 'string' && point.ts.includes(':'))
     const rawFirst = list.length ? String(list[0].ts) : ''
+    /** 年份：优先取首个完整 ts，兜底所选区间的起始年 */
+    const year = rawFirst.match(/\d{4}/)?.[0] ?? appliedRange[0].format('YYYY')
     /** 公共时间上下文：按小时为 YYYY-MM-DD，按日为 YYYY-MM（优先取 ts 完整值，兜底所选区间） */
     const context = hourly
       ? (rawFirst.match(/\d{4}-\d{2}-\d{2}/)?.[0] ?? appliedRange[0].format('YYYY-MM-DD'))
@@ -214,9 +217,13 @@ export default function Dashboard() {
       const label = hourly
         ? (raw.match(/(\d{2}:\d{2})$/)?.[1] ?? raw)
         : (raw.match(/(\d{2}-\d{2})$/)?.[1] ?? raw)
-      return { label, value: Number(point.val) || 0, raw }
+      /** 悬停展示用完整时间："12-02" → "2026-12-02"，"12-01 01:00" → "2026-12-01 01:00" */
+      const full = /^\d{4}-/.test(raw) ? raw : `${year}-${raw}`
+      return { label, value: Number(point.val) || 0, raw, full }
     })
-    return { hourly, context, points }
+    /** 柱上数值小数位：存在角分（非整数）时保留 2 位，否则取整 */
+    const digits = points.some((point) => !Number.isInteger(point.value)) ? 2 : 0
+    return { hourly, context, points, digits }
   }, [dataset, appliedRange])
 
   const recentOrders = useMemo(() => overview?.recent_orders ?? [], [overview])
@@ -286,7 +293,7 @@ export default function Dashboard() {
   )
 
   const maxTrend = Math.max(...trend.points.map((d) => d.value), 1)
-  /** 密集模式：柱数较多时缩小柱宽与间隙、省略柱上数值 */
+  /** 密集模式（按小时 24 点 / 整月 30+ 点）：缩小柱宽、间隙与柱上数值字号 */
   const dense = trend.points.length > TREND_DENSE_COUNT
 
   return (
@@ -400,20 +407,30 @@ export default function Dashboard() {
                   <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="所选区间暂无成交数据" />
                 ) : (
                   trend.points.map((point, index) => (
-                    <div
-                      className="dashboard-trend__col"
+                    <Tooltip
                       key={`${point.raw}-${index}`}
-                      title={dense ? `${point.raw}：¥${formatNumber(point.value)}` : undefined}
+                      title={
+                        <div className="dashboard-trend__tip">
+                          <span className="dashboard-trend__tip-date">{point.full}</span>
+                          <span className="dashboard-trend__tip-value">
+                            服务净成交：¥{formatNumber(point.value, 2)}
+                          </span>
+                        </div>
+                      }
                     >
-                      <div className="dashboard-trend__plot">
-                        <span className="dashboard-trend__num">{formatNumber(point.value, 0)}</span>
-                        <div
-                          className={`dashboard-trend__bar${index === trend.points.length - 1 ? ' dashboard-trend__bar--active' : ''}`}
-                          style={{ height: `${(point.value / maxTrend) * 100}%` }}
-                        />
+                      <div className="dashboard-trend__col">
+                        <div className="dashboard-trend__plot">
+                          <span className="dashboard-trend__num">
+                            {formatNumber(point.value, trend.digits)}
+                          </span>
+                          <div
+                            className={`dashboard-trend__bar${index === trend.points.length - 1 ? ' dashboard-trend__bar--active' : ''}`}
+                            style={{ height: `${(point.value / maxTrend) * 100}%` }}
+                          />
+                        </div>
+                        <span className="dashboard-trend__day">{point.label}</span>
                       </div>
-                      <span className="dashboard-trend__day">{point.label}</span>
-                    </div>
+                    </Tooltip>
                   ))
                 )}
               </div>

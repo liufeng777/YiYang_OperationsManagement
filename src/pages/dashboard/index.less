@@ -237,6 +237,11 @@
     flex-direction: column;
     align-items: center;
     min-width: 0;
+
+    /* 悬停：非高亮柱以主色淡填充提示可交互 */
+    &:hover .dashboard-trend__bar:not(.dashboard-trend__bar--active) {
+      background: fade(@color-primary, 35%);
+    }
   }
 
   &__plot {
@@ -274,6 +279,23 @@
     .text-auxiliary();
     margin-top: @spacing-xs;
     white-space: nowrap;
+  }
+
+  /* 悬停提示内容：完整时间 + 数值（Tooltip 渲染在 body，类名独立成选择器） */
+  &__tip {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: @font-size-auxiliary;
+    line-height: 18px;
+  }
+
+  &__tip-date {
+    font-weight: 500;
+  }
+
+  &__tip-value {
+    opacity: 0.85;
   }
 
   /* 密集模式（按小时 24 点 / 整月 30+ 点）：缩小间隙与柱宽，数值与标签缩小 */
